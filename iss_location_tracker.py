@@ -22,15 +22,19 @@ Access nested dictionary values with bracket notation: data["key"]["subkey"]
 API returns data in JSON format which Python treats as dictionaries.
 """
 
-
 # Import the requests library
 import requests
 from datetime import datetime
 from zoneinfo import ZoneInfo
+import csv
+import os
+
 
 # Define the API URL
 # (Open Notify ISS location API endpoint)
 URL = "http://api.open-notify.org/iss-now.json"
+FILENAME = "iss_location_data.csv"
+HEADERS = ["utc_date", "utc_time", "lat", "lon", "india_date", "india_time"]
 
 
 def fetch_current_position(url):
@@ -45,11 +49,24 @@ def fetch_current_position(url):
 
 def get_date_time(timestamp):
     """Convert timestamp to date and time"""
-    dt_utc = datetime.fromtimestamp(timestamp, tz=ZoneInfo("UTC"))
+    dt_utc = datetime.fromtimestamp(timestamp=timestamp, tz=ZoneInfo('UTC'))
     dt_india = dt_utc.astimezone(ZoneInfo('Asia/Kolkata'))
     utc_str = dt_utc.strftime("%Y-%m-%d %H:%M:%S")
     india_str = dt_india.strftime("%Y-%m-%d %H:%M:%S")
     return tuple(utc_str.split()), tuple(india_str.split())
+
+
+def save_tracking_data(data):
+    """SAVE ISS location tracking data to CSV file"""
+    file_exists = os.path.isfile(FILENAME)
+    write_header = not file_exists or os.path.getsize(FILENAME) == 0
+
+    with open(FILENAME, 'a', newline='') as file:
+        writer = csv.DictWriter(file, fieldnames=HEADERS)
+        if write_header:
+            writer.writeheader()
+        writer.writerow(data)
+
 
 
 def display_results(lat, lon, utc, india):
@@ -67,6 +84,23 @@ def display_results(lat, lon, utc, india):
 
 
 if __name__ == "__main__":
+    # Fetch the ISS location data
     lat, lon, timestamp = fetch_current_position(URL)
     utc, india = get_date_time(timestamp)
+
+    # Location tracking details for writing to CSV file
+    csv_data = {
+        "utc_date": utc[0],
+        "utc_time": utc[1],
+        "lat": f"{lat:.5f}",
+        "lon": f"{lon:.5f}",
+        "india_date": india[0],
+        "india_time": india[1]
+    }
+
+    # Display the results
     display_results(lat, lon, utc, india)
+
+    # Save ISS location tracking data
+    save_tracking_data(csv_data)
+    print(f"ISS location tracking details saved! -> File: {FILENAME}")
