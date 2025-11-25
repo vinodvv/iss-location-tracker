@@ -1,25 +1,22 @@
 """
-THE APP:
-ISS location tracker that fetches real-time coordinates of the
-International Space Station using the Open Notify API.
+ISS Location Tracker App
 
-WHAT TO FIGURE OUT:
-- How do you make an API request with requests library?
-- How do you parse JSON data from an API response?
-- How do you access nested values in a JSON/dictionary?
-- How do you extract specific data fields?
-- What does .json() method do?
+This Python application tracks the current location of the International Space Station (ISS)
+using the Open Notify API (http://api.open-notify.org/iss-now.json).
+It fetches real-time latitude, longitude, and timestamp data for the ISS position.
+The timestamp is converted to both UTC and India Standard Time (Asia/Kolkata timezone) for user convenience.
 
-START HERE:
-First, just try to make the API request and print the response.
-Then work on converting it to JSON format.
-Finally, extract the latitude and longitude values.
+The app displays the current ISS coordinates along with the respective dates and times in
+UTC and IST on the terminal. It also saves the tracking data in a CSV file named
+"iss_location_data.csv" with columns for UTC date and time, latitude, longitude, and India date and time.
 
-KEY CONCEPT:
-Use requests.get() to fetch data from a URL.
-Use .json() to convert the response to a Python dictionary.
-Access nested dictionary values with bracket notation: data["key"]["subkey"]
-API returns data in JSON format which Python treats as dictionaries.
+Key features include:
+
+Real-time API data fetching with error handling for network issues or parsing errors.
+
+Timestamp conversion to multiple time zones using Python's datetime and zoneinfo modules.
+
+Data persistence with CSV appending and automatic header writing if the file is new or empty.
 """
 
 # Import the requests library
@@ -39,12 +36,17 @@ HEADERS = ["utc_date", "utc_time", "lat", "lon", "india_date", "india_time"]
 
 def fetch_current_position(url):
     """Make API request and fetch ISS position data: Latitude, Longitude"""
-    response = requests.get(url)
-    data = response.json()
-    lat = float(data["iss_position"]["latitude"])
-    lon = float(data["iss_position"]["longitude"])
-    timestamp = int(data["timestamp"])
-    return lat, lon, timestamp
+    try:
+        response = requests.get(url)
+        data = response.json()
+        lat = float(data["iss_position"]["latitude"])
+        lon = float(data["iss_position"]["longitude"])
+        timestamp = int(data["timestamp"])
+        return lat, lon, timestamp
+
+    except (requests.exceptions.RequestException, ValueError) as e:
+        print(f"Error fetching or parsing ISS data: {e}")
+        return None, None, None
 
 
 def get_date_time(timestamp):
