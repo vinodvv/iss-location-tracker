@@ -25,6 +25,8 @@ API returns data in JSON format which Python treats as dictionaries.
 
 # Import the requests library
 import requests
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 # Define the API URL
 # (Open Notify ISS location API endpoint)
@@ -37,10 +39,20 @@ def fetch_current_position(url):
     data = response.json()
     lat = float(data["iss_position"]["latitude"])
     lon = float(data["iss_position"]["longitude"])
-    return lat, lon
+    timestamp = int(data["timestamp"])
+    return lat, lon, timestamp
 
 
-def display_results(lat, lon):
+def get_date_time(timestamp):
+    """Convert timestamp to date and time"""
+    dt_utc = datetime.fromtimestamp(timestamp, tz=ZoneInfo("UTC"))
+    dt_india = dt_utc.astimezone(ZoneInfo('Asia/Kolkata'))
+    utc_str = dt_utc.strftime("%Y-%m-%d %H:%M:%S")
+    india_str = dt_india.strftime("%Y-%m-%d %H:%M:%S")
+    return tuple(utc_str.split()), tuple(india_str.split())
+
+
+def display_results(lat, lon, utc, india):
     """Display results on terminal"""
     print("ISS Location Tracker")
     print("=====================\n")
@@ -50,8 +62,11 @@ def display_results(lat, lon):
     print(f"ISS Latitude: {lat}")
     print(f"ISS Longitude: {lon}\n")
     print("Location retrieved successfully!")
+    print(f"UTC: Date: {utc[0]}, Time: {utc[1]}")
+    print(f"India: Date: {india[0]}, Time: {india[1]}\n")
 
 
 if __name__ == "__main__":
-    lat, lon = fetch_current_position(URL)
-    display_results(lat, lon)
+    lat, lon, timestamp = fetch_current_position(URL)
+    utc, india = get_date_time(timestamp)
+    display_results(lat, lon, utc, india)
