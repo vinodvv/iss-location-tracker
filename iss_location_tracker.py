@@ -85,9 +85,11 @@ def display_results(lat, lon, utc, india):
     print(f"India: Date: {india[0]}, Time: {india[1]}\n")
 
 
+# Main appication
 if __name__ == "__main__":
     # Fetch the ISS location data
     lat, lon, timestamp = fetch_current_position(URL)
+    # Extract date, time from timestamp
     utc, india = get_date_time(timestamp)
 
     # Location tracking details for writing to CSV file
